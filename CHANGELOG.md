@@ -8,6 +8,13 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+### Fixed
+- The file watches in `40-fim.rules` are now `-w PATH -p wa -k KEY` rules
+  instead of `-a always,exit -F arch=b64 -F dir=PATH -F perm=wa`. auditctl on
+  arm64 rejects the latter ("Error adding syscalls for perm filtering"), so
+  on an arm64 server the whole file integrity monitoring step stopped with
+  "auditd could not load the new rules". Same events, both architectures.
+
 ## [1.3.0] - 2026-09-08
 
 ### Added

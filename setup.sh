@@ -880,48 +880,51 @@ EOF
 # w = write operations
 # a = attribute/metadata changes
 #
-# b64 selects the native 64-bit syscall ABI.
+# Watch rules (-w/-p) rather than -a exit,always ... -F dir= -F perm=: the
+# kernel resolves the permission filter itself, while auditctl on arm64
+# cannot map perm= to its syscall table and rejects the rule ("Error adding
+# syscalls for perm filtering"), so the file watches never loaded there.
 
 # ----------------------------------------------------------------------
 # System configuration
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F dir=/etc/ -F perm=wa -F key=fim_etc
+-w /etc -p wa -k fim_etc
 
 
 # ----------------------------------------------------------------------
 # Boot configuration and bootloader files
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F dir=/boot/ -F perm=wa -F key=fim_boot
+-w /boot -p wa -k fim_boot
 
 
 # ----------------------------------------------------------------------
 # Locally installed executables, libraries, and administrator software
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F dir=/usr/local/ -F perm=wa -F key=fim_usrlocal
+-w /usr/local -p wa -k fim_usrlocal
 
 
 # ----------------------------------------------------------------------
 # Cron user crontabs
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F dir=/var/spool/cron/ -F perm=wa -F key=fim_cron
+-w /var/spool/cron -p wa -k fim_cron
 
 
 # ----------------------------------------------------------------------
 # Root SSH keys and authorized_keys
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F dir=/root/.ssh/ -F perm=wa -F key=fim_rootssh
+-w /root/.ssh -p wa -k fim_rootssh
 
 
 # ----------------------------------------------------------------------
 # AIDE reference database
 # ----------------------------------------------------------------------
 
--a always,exit -F arch=b64 -F path=/var/lib/aide/aide.db -F perm=wa -F key=fim_aidedb
+-w /var/lib/aide/aide.db -p wa -k fim_aidedb
 EOF
   install_file /etc/audit/rules.d/50-events.rules 0640 <<'EOF' && rules_changed=y
 # Managed by debian-setup; local edits are overwritten on the next run.
