@@ -8,6 +8,8 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-09-30
+
 ### Added
 - Non-interactive runs: `DEBIAN_SETUP_<NAME>` environment variables answer
   the questions without a prompt, and `DEBIAN_SETUP_NONINTERACTIVE=1` runs
