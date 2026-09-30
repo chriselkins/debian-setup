@@ -8,6 +8,8 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-09-30
+
 ### Fixed
 - With outgoing mail, reports to root now carry the real address in the To
   header. msmtp only rewrites the envelope recipient, and a strict smarthost
