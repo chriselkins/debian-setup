@@ -455,6 +455,18 @@ EOF
 root: $MAIL_TO
 default: $MAIL_TO
 EOF
+  # msmtp maps the envelope recipient through /etc/aliases, but the To header
+  # still says "root", which a strict smarthost (AWS SES) refuses with
+  # "Missing final '@domain'". mail(1) expands this alias in the header, so
+  # everything that mails root through it (the daily AIDE check,
+  # unattended-upgrades) addresses the real mailbox; cron, auditd and
+  # unattended-upgrades are given the address in their own steps.
+  if [[ $(grep -E '^alias root ' /etc/mail.rc 2>/dev/null) != "alias root $MAIL_TO" ]]; then
+    sed -i '/^alias root /d' /etc/mail.rc 2>/dev/null || true
+    printf 'alias root %s\n' "$MAIL_TO" >>/etc/mail.rc
+    echo "set the root alias in /etc/mail.rc"
+    changed=y
+  fi
   # systemd-cron's generator only mails job output when it finds an MTA.
   systemctl daemon-reload
   if [[ $changed == y ]]; then
@@ -729,9 +741,9 @@ Unattended-Upgrade::Automatic-Reboot-Time "03:00";
 EOF
     fi
     if [[ $ENABLE_MAIL == y ]]; then
-      cat <<'EOF'
+      cat <<EOF
 
-Unattended-Upgrade::Mail "root";
+Unattended-Upgrade::Mail "$MAIL_TO";
 Unattended-Upgrade::MailReport "only-on-error";
 EOF
     fi
@@ -862,7 +874,7 @@ EOF
 }
 
 step_fim() {
-  local init_db=n rules_changed=n space_action=syslog
+  local init_db=n rules_changed=n space_action=syslog mail_acct=root verify_email=yes
   log "Configuring file integrity monitoring"
   # auditd refuses dir= rules for directories that do not exist, and the AIDE
   # baseline should include them from the start.
@@ -876,6 +888,39 @@ step_fim() {
   [[ $ENABLE_MAIL == y ]] || recommends=(--no-install-recommends)
   apt-get install -y "${recommends[@]}" debsums aide aide-common auditd systemd-cron
   systemctl enable --now cron.target
+  if [[ $ENABLE_MAIL == y ]]; then
+    # cron mails the output of its jobs (the weekly debsums check) as the
+    # user _cron-failure, who must be able to read /etc/msmtprc, and to the
+    # MAILTO of /etc/crontab, which puts the real address in the To header
+    # (see step_mail).
+    if getent passwd _cron-failure >/dev/null && [[ " $(id -nG _cron-failure) " != *" msmtp "* ]]; then
+      usermod -aG msmtp _cron-failure
+      echo "added _cron-failure to the msmtp group"
+    fi
+    # The daily AIDE check runs as _aide from a systemd timer and, run that
+    # way, only mails through s-nail to an MTA on localhost, which msmtp is
+    # not; it warns and sends nothing. MAILCMD is its hook for another mail
+    # command: mail(1), which needs _aide to read /etc/msmtprc as well.
+    if getent passwd _aide >/dev/null && [[ " $(id -nG _aide) " != *" msmtp "* ]]; then
+      usermod -aG msmtp _aide
+      echo "added _aide to the msmtp group"
+    fi
+    if [[ $(grep -E '^MAILCMD=' /etc/default/aide) != 'MAILCMD=mail' ]]; then
+      sed -i '/^MAILCMD=/d' /etc/default/aide
+      echo 'MAILCMD=mail' >>/etc/default/aide
+      echo "set MAILCMD=mail in /etc/default/aide"
+    fi
+    if [[ -f /etc/crontab && $(grep -E '^MAILTO=' /etc/crontab) != "MAILTO=$MAIL_TO" ]]; then
+      sed -i '/^MAILTO=/d' /etc/crontab
+      if grep -q '^PATH=' /etc/crontab; then
+        sed -i "/^PATH=/a MAILTO=$MAIL_TO" /etc/crontab
+      else
+        sed -i "1i MAILTO=$MAIL_TO" /etc/crontab
+      fi
+      echo "set MAILTO in /etc/crontab"
+      systemctl daemon-reload
+    fi
+  fi
   # Debian's aide.conf includes the files in aide.conf.d whose names match
   # ^[a-zA-Z0-9_-]+$ and runs the executable ones, hence no extension.
   if install_file /etc/aide/aide.conf.d/99_local_fim 0644 <<'EOF'
@@ -1051,7 +1096,14 @@ EOF
   # Debian's auditd.conf with larger logs and the disk space actions changed:
   # mail (or log) at 10 % free, and at 5 % free or on a full disk drop the
   # oldest audit log rather than stop writing (SUSPEND) or halt the server.
-  [[ $ENABLE_MAIL == y ]] && space_action=email
+  # With mail, auditd writes its warning to the real address (its To header
+  # is the account as given, see step_mail). verify_email would then look the
+  # domain up in DNS when auditd starts, early in boot, and fail without it.
+  if [[ $ENABLE_MAIL == y ]]; then
+    space_action=email
+    mail_acct=$MAIL_TO
+    verify_email=no
+  fi
   if install_file /etc/audit/auditd.conf 0640 <<EOF
 # Managed by debian-setup; local edits are overwritten on the next run.
 local_events = yes
@@ -1068,8 +1120,8 @@ name_format = NONE
 max_log_file_action = ROTATE
 space_left = 10%
 space_left_action = $space_action
-verify_email = yes
-action_mail_acct = root
+verify_email = $verify_email
+action_mail_acct = $mail_acct
 admin_space_left = 5%
 admin_space_left_action = rotate
 disk_full_action = rotate

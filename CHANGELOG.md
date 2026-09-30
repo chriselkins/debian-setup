@@ -8,6 +8,26 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+### Fixed
+- With outgoing mail, reports to root now carry the real address in the To
+  header. msmtp only rewrites the envelope recipient, and a strict smarthost
+  (AWS SES) refuses a message whose To header is the bare word `root`
+  ("Missing final '@domain'"), so the daily AIDE report, unattended-upgrades
+  errors and cron output never arrived there. `/etc/mail.rc` gets
+  `alias root <address>` for everything that uses mail(1),
+  unattended-upgrades and auditd (`action_mail_acct`, with `verify_email`
+  off so auditd does not need DNS at boot) are configured with the address,
+  and `/etc/crontab` gets `MAILTO`.
+- cron's mail is sent by the user `_cron-failure`, who could not read
+  `/etc/msmtprc` (root:msmtp 0640), so the weekly debsums result was never
+  mailed with any smarthost. The user is now in the `msmtp` group.
+- The daily AIDE report was never mailed either: run from its systemd timer
+  as `_aide`, Debian 13's daily check only mails through s-nail to an MTA on
+  localhost and otherwise logs a warning. `/etc/default/aide` now sets
+  `MAILCMD=mail` and `_aide` is in the `msmtp` group. A server where mail
+  was set up earlier starts receiving the daily report after a re-run,
+  every day unless `QUIETREPORTS=yes` is set in `/etc/default/aide`.
+
 ## [1.4.0] - 2026-09-30
 
 ### Added

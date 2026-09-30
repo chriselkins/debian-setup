@@ -76,7 +76,13 @@ environment of the one command.
    `/etc/msmtprc` (root:msmtp 0640, TLS with the smarthost certificate verified
    against the system CA store) and `/etc/aliases` (root and everything else
    local go to the given address), disables the unneeded `msmtpd` listener and
-   sends a test mail. Also installs `/usr/local/sbin/check-disk-space` with a
+   sends a test mail. So that the reports reach a strict smarthost (AWS SES
+   refuses a To header that only says `root`), `/etc/mail.rc` gets
+   `alias root <address>`, and unattended-upgrades, auditd and cron
+   (`MAILTO` in `/etc/crontab`) are given the address; the users that send
+   the AIDE and cron reports (`_aide`, `_cron-failure`) join the `msmtp`
+   group and AIDE's daily check is told to use mail(1). Also installs
+   `/usr/local/sbin/check-disk-space` with a
    daily timer that mails root when a local filesystem is 90% full or more.
    msmtp has no queue: a message is sent immediately or fails with a syslog
    entry from `msmtp`.
