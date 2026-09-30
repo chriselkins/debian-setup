@@ -8,6 +8,25 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+### Added
+- Non-interactive runs: `DEBIAN_SETUP_<NAME>` environment variables answer
+  the questions without a prompt, and `DEBIAN_SETUP_NONINTERACTIVE=1` runs
+  without a terminal, stopping with the variable's name when an answer is
+  missing or rejected. For image builds and remote commands; the prompts are
+  unchanged when nothing is set.
+
+### Changed
+- File integrity monitoring adds `audit_backlog_limit=8192` to the kernel
+  command line next to `audit=1`, so the audit records of early boot are
+  kept until auditd starts instead of overflowing the default queue of 64.
+  A re-run rewrites `/etc/default/grub.d/00-audit.cfg` and asks for a
+  reboot.
+- Without outgoing mail, the file integrity packages are installed without
+  their recommended packages: `aide-common` recommends a mail client, which
+  pulled in exim4 listening on localhost. A server set up with an earlier
+  version keeps exim4 until it is removed by hand
+  (`apt purge exim4-base exim4-config exim4-daemon-light bsd-mailx`).
+
 ### Fixed
 - The file watches in `40-fim.rules` are now `-w PATH -p wa -k KEY` rules
   instead of `-a always,exit -F arch=b64 -F dir=PATH -F perm=wa`. auditctl on

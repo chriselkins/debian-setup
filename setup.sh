@@ -34,37 +34,87 @@ log()  { printf '\n==> %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-# ask PROMPT DEFAULT: print the answer, or DEFAULT if the user just hits Enter.
-ask() {
-  local reply hint=''
-  [[ -n $2 ]] && hint=" [$2]"
-  read -r -p "$1$hint: " reply || true
-  printf '%s\n' "${reply:-$2}"
+# Answers can be given up front as environment variables: DEBIAN_SETUP_<NAME>
+# answers the question called NAME in gather_answers without prompting (an
+# empty value keeps the default). With DEBIAN_SETUP_NONINTERACTIVE=1 there is
+# no terminal: every question that comes up needs its variable, and a missing
+# or rejected answer stops the run instead of asking again.
+NONINTERACTIVE=n
+[[ ${DEBIAN_SETUP_NONINTERACTIVE:-} == 1 ]] && NONINTERACTIVE=y
+
+# preset NAME: print the answer given in DEBIAN_SETUP_NAME, or fail if that
+# variable is not set.
+preset() {
+  local var=DEBIAN_SETUP_$1
+  [[ -n ${!var+x} ]] || return 1
+  printf '%s\n' "${!var}"
 }
 
-# ask_yn PROMPT DEFAULT(y|n): print y or n.
+# unanswered NAME: NAME has no preset, so the question goes to the terminal,
+# which a non-interactive run does not have.
+unanswered() {
+  [[ $NONINTERACTIVE == n ]] || die "no answer for $1: set DEBIAN_SETUP_$1"
+}
+
+# rejected NAME: the answer to NAME was not accepted. At a terminal the
+# question is asked again; an answer from the environment would be the same
+# next time, so the run stops.
+rejected() {
+  if [[ $NONINTERACTIVE == y ]] || preset "$1" >/dev/null; then
+    die "the answer in DEBIAN_SETUP_$1 was not accepted"
+  fi
+}
+
+# ask NAME PROMPT DEFAULT: print the answer, or DEFAULT if the user just hits
+# Enter.
+ask() {
+  local reply hint=''
+  if reply=$(preset "$1"); then
+    printf '%s\n' "${reply:-$3}"
+    return
+  fi
+  unanswered "$1"
+  [[ -n $3 ]] && hint=" [$3]"
+  read -r -p "$2$hint: " reply || true
+  printf '%s\n' "${reply:-$3}"
+}
+
+# ask_yn NAME PROMPT DEFAULT(y|n): print y or n.
 ask_yn() {
   local hint reply
-  if [[ $2 == y ]]; then hint='Y/n'; else hint='y/N'; fi
+  if reply=$(preset "$1"); then
+    case ${reply:-$3} in
+      [Yy]|[Yy][Ee][Ss]) echo y; return ;;
+      [Nn]|[Nn][Oo])     echo n; return ;;
+    esac
+    die "DEBIAN_SETUP_$1 must be y or n"
+  fi
+  unanswered "$1"
+  if [[ $3 == y ]]; then hint='Y/n'; else hint='y/N'; fi
   while true; do
-    read -r -p "$1 [$hint]: " reply || true
-    case ${reply:-$2} in
+    read -r -p "$2 [$hint]: " reply || true
+    case ${reply:-$3} in
       [Yy]|[Yy][Ee][Ss]) echo y; return ;;
       [Nn]|[Nn][Oo])     echo n; return ;;
     esac
   done
 }
 
-# ask_ports PROMPT: print the port numbers typed, space separated, or nothing
-# if the user just hits Enter, asking again while any of them is not a port.
+# ask_ports NAME PROMPT: print the port numbers typed, space separated, or
+# nothing if the user just hits Enter, asking again while any of them is not
+# a port.
 ask_ports() {
   local reply ports port
   while true; do
-    read -r -p "$1 (space separated, Enter for none): " reply || true
+    if ! reply=$(preset "$1"); then
+      unanswered "$1"
+      read -r -p "$2 (space separated, Enter for none): " reply || true
+    fi
     read -r -a ports <<<"${reply//,/ }"
     for port in "${ports[@]}"; do
       if [[ ! $port =~ ^[1-9][0-9]{0,4}$ || $port -gt 65535 ]]; then
         warn "'$port' is not a port number (1-65535)"
+        rejected "$1"
         continue 2
       fi
     done
@@ -189,7 +239,7 @@ preflight() {
   [[ ${ID:-} == debian ]] || die "this script is for Debian, detected: ${PRETTY_NAME:-unknown}"
   if [[ ${VERSION_ID:-} != 13 ]]; then
     warn "this script targets Debian 13, detected: ${PRETTY_NAME:-unknown}"
-    [[ $(ask_yn "Continue anyway?" n) == y ]] || exit 1
+    [[ $(ask_yn CONTINUE_ANYWAY "Continue anyway?" n) == y ]] || exit 1
   fi
   command -v ssh-keygen >/dev/null || die "ssh-keygen is missing, install openssh-client first"
 }
@@ -198,21 +248,23 @@ preflight() {
 gather_answers() {
   local default_users answer user holders holder='' default_from
 
-  INSTALL_COMET=$(ask_yn "Download and install Comet Backup?" n)
+  INSTALL_COMET=$(ask_yn INSTALL_COMET "Download and install Comet Backup?" n)
 
   while true; do
-    SSH_KEY=$(ask "SSH public key to install" "$DEFAULT_SSH_KEY")
+    SSH_KEY=$(ask SSH_KEY "SSH public key to install" "$DEFAULT_SSH_KEY")
     validate_ssh_key "$SSH_KEY" && break
+    rejected SSH_KEY
   done
 
   default_users=$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }' /etc/passwd | paste -sd ' ')
   while true; do
-    answer=$(ask "Install the SSH key for which users? (space-separated, 'none' to skip)" "${default_users:-none}")
+    answer=$(ask KEY_USERS "Install the SSH key for which users? (space-separated, 'none' to skip)" "${default_users:-none}")
     [[ $answer == none ]] && answer=''
     read -r -a KEY_USERS <<<"${answer//,/ }"
     for user in "${KEY_USERS[@]}"; do
       if ! getent passwd "$user" >/dev/null; then
         warn "user '$user' does not exist"
+        rejected KEY_USERS
         continue 2
       fi
     done
@@ -227,7 +279,7 @@ gather_answers() {
   APPLY_SSHD=y
   if [[ -z $holder ]]; then
     warn "no non-root user will have the SSH key; hardening sshd now (no root login, no passwords) would lock you out"
-    APPLY_SSHD=$(ask_yn "Apply the sshd hardening anyway?" n)
+    APPLY_SSHD=$(ask_yn APPLY_SSHD "Apply the sshd hardening anyway?" n)
   fi
 
   # Everyone who holds or receives the key goes into the ssh-users group, so
@@ -241,15 +293,15 @@ gather_answers() {
   SSH_TCP_FORWARDING=n
   if [[ $APPLY_SSHD == y ]]; then
     if [[ ${#SSH_GROUP_USERS[@]} -gt 0 ]]; then
-      RESTRICT_SSH=$(ask_yn "Restrict SSH logins to the ssh-users group? (members: ${SSH_GROUP_USERS[*]})" y)
+      RESTRICT_SSH=$(ask_yn RESTRICT_SSH "Restrict SSH logins to the ssh-users group? (members: ${SSH_GROUP_USERS[*]})" y)
     fi
-    SSH_TCP_FORWARDING=$(ask_yn "Allow SSH TCP port forwarding (tunnels)?" n)
+    SSH_TCP_FORWARDING=$(ask_yn SSH_TCP_FORWARDING "Allow SSH TCP port forwarding (tunnels)?" n)
   fi
 
   # Without sshd installed yet, step_packages installs it on the default port.
   INSTALL_FIREWALL=n
   if ! command -v sshd >/dev/null || sshd_listens_only_on_22; then
-    INSTALL_FIREWALL=$(ask_yn "Enable the nftables firewall? (allows ICMP and the ports you choose in, drops everything else)" n)
+    INSTALL_FIREWALL=$(ask_yn INSTALL_FIREWALL "Enable the nftables firewall? (allows ICMP and the ports you choose in, drops everything else)" n)
   else
     warn "skipping the nftables firewall, which would lock you out"
   fi
@@ -257,74 +309,85 @@ gather_answers() {
   # untouched conffile and the file from an earlier run are just overwritten.
   if [[ $INSTALL_FIREWALL == y ]] && custom_ruleset /etc/nftables.conf; then
     warn "/etc/nftables.conf is neither the nftables package default nor written by this script"
-    INSTALL_FIREWALL=$(ask_yn "Overwrite /etc/nftables.conf with the generated ruleset?" n)
+    INSTALL_FIREWALL=$(ask_yn FIREWALL_OVERWRITE "Overwrite /etc/nftables.conf with the generated ruleset?" n)
     [[ $INSTALL_FIREWALL == y ]] || warn "keeping /etc/nftables.conf, skipping the nftables firewall"
   fi
   FIREWALL_SSH=n
   FIREWALL_TCP_PORTS=''
   FIREWALL_UDP_PORTS=''
   if [[ $INSTALL_FIREWALL == y ]]; then
-    FIREWALL_SSH=$(ask_yn "Allow SSH in? (port 22, 3 new connections per minute per source address)" y)
+    FIREWALL_SSH=$(ask_yn FIREWALL_SSH "Allow SSH in? (port 22, 3 new connections per minute per source address)" y)
     while true; do
-      FIREWALL_TCP_PORTS=$(ask_ports "Additional TCP ports to allow in")
+      FIREWALL_TCP_PORTS=$(ask_ports FIREWALL_TCP_PORTS "Additional TCP ports to allow in")
       [[ " $FIREWALL_TCP_PORTS " != *' 22 '* ]] && break
       warn "port 22 is SSH, which the previous question covers"
+      rejected FIREWALL_TCP_PORTS
     done
-    FIREWALL_UDP_PORTS=$(ask_ports "Additional UDP ports to allow in")
+    FIREWALL_UDP_PORTS=$(ask_ports FIREWALL_UDP_PORTS "Additional UDP ports to allow in")
   fi
 
-  HARDEN_BOOTLINE=$(ask_yn "Harden the kernel command line? (lockdown=confidentiality, init_on_alloc, slab_nomerge, ...)" n)
+  HARDEN_BOOTLINE=$(ask_yn HARDEN_BOOTLINE "Harden the kernel command line? (lockdown=confidentiality, init_on_alloc, slab_nomerge, ...)" n)
 
-  AUTO_REBOOT=$(ask_yn "Let unattended-upgrades reboot automatically at 03:00 when needed?" y)
+  AUTO_REBOOT=$(ask_yn AUTO_REBOOT "Let unattended-upgrades reboot automatically at 03:00 when needed?" y)
 
   while true; do
-    JOURNAL_MAX_USE=$(ask "journald SystemMaxUse" 16G)
+    JOURNAL_MAX_USE=$(ask JOURNAL_MAX_USE "journald SystemMaxUse" 16G)
     [[ $JOURNAL_MAX_USE =~ ^[0-9]+[KMGT]?$ ]] && break
     warn "expected a size such as 16G or 500M"
+    rejected JOURNAL_MAX_USE
   done
   while true; do
-    JOURNAL_RETENTION=$(ask "journald MaxRetentionSec" 30day)
+    JOURNAL_RETENTION=$(ask JOURNAL_RETENTION "journald MaxRetentionSec" 30day)
     [[ $JOURNAL_RETENTION =~ ^[0-9]+[[:space:]]*[a-z]*$ ]] && break
     warn "expected a time span such as 30day, 2week or 12h"
+    rejected JOURNAL_RETENTION
   done
 
-  ENABLE_FIM=$(ask_yn "Enable file integrity monitoring? (AIDE, auditd watches, weekly debsums checks)" n)
+  ENABLE_FIM=$(ask_yn ENABLE_FIM "Enable file integrity monitoring? (AIDE, auditd watches, weekly debsums checks)" n)
 
   # AIDE, debsums, auditd, unattended-upgrades and the disk space check all
   # report to root by mail, which goes nowhere without a smarthost.
-  ENABLE_MAIL=$(ask_yn "Set up outgoing mail so alerts (AIDE, debsums, auditd, upgrades, low disk space) reach you?" y)
+  ENABLE_MAIL=$(ask_yn ENABLE_MAIL "Set up outgoing mail so alerts (AIDE, debsums, auditd, upgrades, low disk space) reach you?" y)
   if [[ $ENABLE_MAIL == y ]]; then
     while true; do
-      MAIL_TO=$(ask "Deliver root's mail to" '')
+      MAIL_TO=$(ask MAIL_TO "Deliver root's mail to" '')
       [[ $MAIL_TO == *@* ]] && break
       warn "expected an email address"
+      rejected MAIL_TO
     done
     while true; do
-      MAIL_HOST=$(ask "SMTP smarthost" '')
+      MAIL_HOST=$(ask MAIL_HOST "SMTP smarthost" '')
       [[ -n $MAIL_HOST ]] && break
+      rejected MAIL_HOST
     done
     while true; do
-      MAIL_PORT=$(ask "SMTP port (465 is TLS, anything else STARTTLS)" 465)
+      MAIL_PORT=$(ask MAIL_PORT "SMTP port (465 is TLS, anything else STARTTLS)" 465)
       [[ $MAIL_PORT =~ ^[0-9]+$ && $MAIL_PORT -ge 1 && $MAIL_PORT -le 65535 ]] && break
       warn "expected a port number"
+      rejected MAIL_PORT
     done
-    MAIL_USER=$(ask "SMTP username ('none' for no authentication)" none)
+    MAIL_USER=$(ask MAIL_USER "SMTP username ('none' for no authentication)" none)
     [[ $MAIL_USER == none ]] && MAIL_USER=''
     MAIL_PASSWORD=''
     if [[ -n $MAIL_USER ]]; then
       while true; do
-        read -r -s -p "SMTP password: " MAIL_PASSWORD || true
-        echo
+        if ! MAIL_PASSWORD=$(preset MAIL_PASSWORD); then
+          unanswered MAIL_PASSWORD
+          read -r -s -p "SMTP password: " MAIL_PASSWORD || true
+          echo
+        fi
         [[ -n $MAIL_PASSWORD && $MAIL_PASSWORD != *\"* ]] && break
         warn "the password must not be empty or contain a double quote"
+        rejected MAIL_PASSWORD
       done
     fi
     default_from=root@$(hostname -f 2>/dev/null || hostname)
     [[ $MAIL_USER == *@* ]] && default_from=$MAIL_USER
     while true; do
-      MAIL_FROM=$(ask "From address for outgoing mail" "$default_from")
+      MAIL_FROM=$(ask MAIL_FROM "From address for outgoing mail" "$default_from")
       [[ $MAIL_FROM == *@* ]] && break
       warn "expected an email address"
+      rejected MAIL_FROM
     done
   fi
 }
@@ -806,7 +869,12 @@ step_fim() {
   install -d -m 0700 /root/.ssh
   install -d -m 0755 /var/spool/cron
   # systemd-cron replaces cron and runs the cron.weekly debsums job from a timer.
-  apt-get install -y debsums aide aide-common auditd systemd-cron
+  # aide-common recommends a mail client, and without outgoing mail set up
+  # that pulls in a full MTA (exim4, listening on localhost) that nothing
+  # here uses; with mail, step_mail has installed msmtp-mta and bsd-mailx.
+  local recommends=()
+  [[ $ENABLE_MAIL == y ]] || recommends=(--no-install-recommends)
+  apt-get install -y "${recommends[@]}" debsums aide aide-common auditd systemd-cron
   systemctl enable --now cron.target
   # Debian's aide.conf includes the files in aide.conf.d whose names match
   # ^[a-zA-Z0-9_-]+$ and runs the executable ones, hence no extension.
@@ -1034,7 +1102,10 @@ EOF
 # Perform Debian package checksum verification weekly.
 CRON_CHECK=weekly
 EOF
-  grub_cmdline 00-audit audit=1
+  # audit_backlog_limit: the kernel queues audit records from boot until
+  # auditd starts, and the default queue of 64 overflows ("kauditd hold queue
+  # overflow"), losing the first events of every boot.
+  grub_cmdline 00-audit 'audit=1 audit_backlog_limit=8192'
   # Last, so the baseline includes the files written above. Only when the
   # database is missing or the rules changed: re-running the script must not
   # silently re-baseline a server.
@@ -1129,8 +1200,12 @@ main() {
 }
 
 # When piped into bash, stdin is the script itself. Point main at the terminal
-# so the prompts (and anything else that reads stdin, such as apt) work.
-if ! { : </dev/tty; } 2>/dev/null; then
-  die "no terminal available, run this from an interactive shell"
+# so the prompts (and anything else that reads stdin, such as apt) work. A
+# non-interactive run has no prompts and needs no terminal.
+if [[ $NONINTERACTIVE == y ]]; then
+  main "$@" </dev/null
+elif ! { : </dev/tty; } 2>/dev/null; then
+  die "no terminal available, run this from an interactive shell or set DEBIAN_SETUP_NONINTERACTIVE=1 with the answers"
+else
+  main "$@" </dev/tty
 fi
-main "$@" </dev/tty

@@ -9,7 +9,7 @@ source <(sed '/^# When piped into bash/,$d' "$root/setup.sh")
 # ask_ports reads its answers from stdin, one attempt per line.
 expect_ports() {
   local got
-  got=$(printf '%s\n' "$1" | ask_ports 'Ports' 2>/dev/null)
+  got=$(printf '%s\n' "$1" | ask_ports PORTS 'Ports' 2>/dev/null)
   if [[ $got != "$2" ]]; then
     printf 'FAIL: ask_ports gave "%s" for %s\n' "$got" "$3" >&2
     exit 1

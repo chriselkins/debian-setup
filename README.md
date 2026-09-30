@@ -38,6 +38,36 @@ It asks a few questions up front and then runs unattended:
   goes, the SMTP smarthost, port (default 465), username, password and the
   From address
 
+## Non-interactive runs
+
+Every question has a name, and an environment variable `DEBIAN_SETUP_<NAME>`
+answers it without a prompt; an empty value keeps the default. With
+`DEBIAN_SETUP_NONINTERACTIVE=1` the script needs no terminal at all (an
+image build, cloud-init, a remote command): every question that comes up
+must have its variable, and a missing or rejected answer stops the run with
+a message naming the variable instead of asking again.
+
+    DEBIAN_SETUP_NONINTERACTIVE=1 \
+    DEBIAN_SETUP_INSTALL_COMET=n DEBIAN_SETUP_SSH_KEY= DEBIAN_SETUP_KEY_USERS=admin \
+    DEBIAN_SETUP_RESTRICT_SSH=y DEBIAN_SETUP_SSH_TCP_FORWARDING=n \
+    DEBIAN_SETUP_INSTALL_FIREWALL=n DEBIAN_SETUP_HARDEN_BOOTLINE=y \
+    DEBIAN_SETUP_AUTO_REBOOT=n DEBIAN_SETUP_JOURNAL_MAX_USE=4G \
+    DEBIAN_SETUP_JOURNAL_RETENTION= DEBIAN_SETUP_ENABLE_FIM=y \
+    DEBIAN_SETUP_ENABLE_MAIL=n bash setup.sh
+
+The names, in the order the questions are asked: `INSTALL_COMET`, `SSH_KEY`,
+`KEY_USERS`, `APPLY_SSHD` (only asked when no non-root user would hold the
+key), `RESTRICT_SSH`, `SSH_TCP_FORWARDING`, `INSTALL_FIREWALL`,
+`FIREWALL_OVERWRITE` (only with a hand-written `/etc/nftables.conf`),
+`FIREWALL_SSH`, `FIREWALL_TCP_PORTS`, `FIREWALL_UDP_PORTS` (the three only
+with the firewall), `HARDEN_BOOTLINE`, `AUTO_REBOOT`, `JOURNAL_MAX_USE`,
+`JOURNAL_RETENTION`, `ENABLE_FIM`, `ENABLE_MAIL`, and with mail `MAIL_TO`,
+`MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD` (only with a user),
+`MAIL_FROM`. `CONTINUE_ANYWAY` answers the warning on a release other than
+Debian 13. Yes/no answers are `y` or `n`. Keep `DEBIAN_SETUP_MAIL_PASSWORD`
+out of shell history and logs: read it from a secret store into the
+environment of the one command.
+
 ## What it does
 
 1. `apt-get update`, installs the baseline package set, then `apt-get full-upgrade`.
@@ -107,9 +137,12 @@ It asks a few questions up front and then runs unattended:
    leaves them for the next boot). Replaces `/etc/audit/auditd.conf` with
    Debian's defaults except 50 MB x 10 logs, a mail (or syslog entry) at 10%
    free disk and dropping the oldest log at 5% free or on a full disk. Sets
-   `CRON_CHECK=weekly` in `/etc/default/debsums`, and adds `audit=1` to the
-   kernel command line through `/etc/default/grub.d/00-audit.cfg`, which
-   takes effect from the next reboot. The AIDE database is initialised when
+   `CRON_CHECK=weekly` in `/etc/default/debsums`, and adds `audit=1
+   audit_backlog_limit=8192` to the kernel command line through
+   `/etc/default/grub.d/00-audit.cfg`, which takes effect from the next
+   reboot (the larger queue keeps the events of early boot, before auditd
+   starts). Without outgoing mail the packages are installed without their
+   recommended mail client, which would otherwise bring an MTA along. The AIDE database is initialised when
    it is missing or the local rules changed, never on a plain re-run.
 
 Managed files are only rewritten when their content changes, and the affected
