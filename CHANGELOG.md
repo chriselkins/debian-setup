@@ -8,6 +8,8 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
 ### Added
 - apt asks `/usr/local/sbin/check-openssh-update` before it installs a new
   OpenSSH. A version that refuses the sshd configuration of the server is not
