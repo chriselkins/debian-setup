@@ -17,6 +17,10 @@ expect_rejected() {
 
 mock_sshd_config=$'port 22\nlistenaddress [::]:22\nlistenaddress 0.0.0.0:22'
 sshd_listens_only_on_22
+mock_sshd_config=$'Port 22\nListenAddress [::]:22\nListenAddress 0.0.0.0:22'
+sshd_listens_only_on_22
+mock_sshd_config=$'Port 2222\nListenAddress 0.0.0.0:2222'
+expect_rejected 'custom port, as OpenSSH 10.6 prints it'
 mock_sshd_config=$'port 2222\nlistenaddress 0.0.0.0:2222'
 expect_rejected 'custom port'
 mock_sshd_config=$'port 22\nport 2222\nlistenaddress 0.0.0.0:22'

@@ -14,7 +14,14 @@ set -euo pipefail
 # Set by release.sh; 0.0.0 means an unreleased checkout.
 VERSION=1.4.1
 
-DEFAULT_SSH_KEY='sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFY06TgZyT7svTpIbitLw9x/1Dq85m58jDfwsbsN9wzlAAAABHNzaDo= xinix-yubikey'
+# My keys. sshd wants two different ones at every login (see step_sshd): a P-384
+# key, which I keep in my YubiKeys, and the ML-DSA key.
+DEFAULT_SSH_KEYS='ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBKXvY6XcazMwN996WYRItWFfxPi551UJX7NjzmQM3JrkZuG5aEOLopI0ChwbhqCBLx6ebXSPDlldTHn5WTMAZIa81iCvF0y94oq82Q0XxuoXvp37J8qmuuAxKMXxu9+rxw== chris-personal-p384-1
+ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBPvOGhtUZzI6gOM3lZlKlqJ5bDXX+cswcgOs6Ad/WHRwFYnM7wprVcrSLmM/rt+aSl8c0RFF5d2x4TsKMu1TG5DxwKR076KQ4aP6Pd9bgufnC6XDpmU3IF1c6Er6NIV5Lg== chris-personal-p384-2
+ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAE9v7zzof0x6erHyzwvpNBdeEqNZytI8JX/EQjjJOeY2jBpuKjQHMh8k1NFtDkuRDHH5ObBZEHThLo0PFTIAMdCEuXFjFGBF+YvSQJizj8H4ZIuU8T9CwPQD/bjL0RcCiZIZDwYEGgkXd2ip11FzW7/C8OmMe5TSj6s707KqCNnmC5IP3bzqs6bHAneIqnVgHlsFF9uKqkKvPT0VC4XmqKNlkDGa1w+4tEy8BMlUF9O2kvh+F5WGGD/VAYklzN+MjyrWMYO1qk99KosD02Ax5aVipV8uIyOBujRL4KtbOmOGiJuVwhLTOsvyypltb/iUnfowIJK6WfKAlqgQ2qbUleb75D1ztTKRc7CyqE4+89FNtjid80w8YhI4h37Ijra/aABGjzMGEZeTQL/Xr8BbCJE6ZKKb/nRMGcCkxnCdASGk9HJ7uCAyKdoDoF1XpO6zBuJmn9LArHY7/RYmo0orFHQrs12fKIu871yUpna7qr9dJdDEfM7AQvcVQHnm6fm1bNLxDzdSDZ0Gzyr2XPVgqydgpRWTG6VDgsUvzrOx//KBC2OJgTNv0ybDwI8NqzzdTMcU6UvQZMKrfthXB/+eJX9tq8SfeiFmPF9Pn8kAzekr2IUXkkQ5Dw3NLPdoqanixNNrDJNWHg2L0te6RxRP3o2GwPFuQPjc9JfgT+1S4TcG+WA0H3u56SsydB/HWaBicUZ4gnrEBlELlJtWYXshmSZqK1dQliQtWKcwWNtuqfGf7JYJs3BqnfJaxLwHMYtwy501RgL/cbwOMBepLhOMvNGZN/HlMWZHgydRCDtcCjQ2yqKIv/7CwfrwtPMUQvXZ5w7D3e+ZCotBlrWlx66PiPSOKimq8EpCCSS7RcYLTlQheq8h9flO5e3dqDjXB9gQbUeFYz8GLJWIgRvWwlIR5/FRzFsJRNyX6pbqCAQIYLQbbITQvi2YhYiKaEQw8QdTE9zbHGQPn4zETtrJop+Cz/TyLb4Q4OCfN61u64JkPMerc0nbVb+20bkB6xkFxFxn4Rgi0LlaHq76N6RAV7hc5ODnJggtPs9Tshp42Ge5uftWU+TROOU1q6pjfxYhdfgH+nLkRTXfFgDOJBeViKfuPA4bG+u0DtcuDYE+uAn4Rm0V06Ge7AoNixkjsFHJ99XuzNnZEyJCx9YDZMDMojDBGfiqRk6+NEQsA8a2wrOtUvP2PWDKp3I5aHbYbv+LxrYXvQTZKCuI48IUtMhf6G/K9boXfSkQuIYPKqQmfFIvhgpcq2AsquoXqRRIhZJziIdmvFmYKah0phkEwgkFJarRTS7ohvvN13Qw5k0qtF2Z6db9MLFCNLBGg+q/wD/5nVAyqcd2UJeaCMK4weiXIjacrjszwpKXeNkcqad6SAuxIz8u0DScPBuBQzL+iNhGqRmu/Bkk5dYMc3JdMUQCAx63an3+5QOO1LltvD6xJnjWU4da8OvbVNmMU8Aeo0BppPBvMkFcTgEUVwF2aP2YAYmN1lLCDFgTFtDxNXqrdKLskV+xYsJXiAjTaAUyRu+S8CNaikP8ohTH2U2Ky1XtU53TKr/FD+IdEydlDgusPENWJuS7oblX9VLd1n1jdEHJTeBUXLVxcN583/6YNaE9n2NZ+2veP0VVi60Dg1mOkcAI/PKFxRBHVkDdLOTurIOL9qsVSI9S4hiCWKVGO04jvtD7N19lV8hM8rsOkTNpFAdRtV0GRzF/0h5rYqNR4ABrLUDqlaCYXKd0E4hQZpqoQfICKxDqjfMXXWW2wvtGRaCyQshxH0iUvIpNVs0N8LhCzbvZ+ xinix'
+
+# My key up to version 1.4.1. sshd no longer accepts its type.
+OLD_SSH_KEY='sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFY06TgZyT7svTpIbitLw9x/1Dq85m58jDfwsbsN9wzlAAAABHNzaDo= xinix-yubikey'
 
 COMET_URL='https://comet.adcmsp.com/api/v1/admin/branding/generate-client/by-platform'
 COMET_POST_DATA='SelfAddress=https%3A%2F%2Fcomet.adcmsp.com%2F&Platform=21'
@@ -77,6 +84,22 @@ ask() {
   [[ -n $3 ]] && hint=" [$3]"
   read -r -p "$2$hint: " reply || true
   printf '%s\n' "${reply:-$3}"
+}
+
+# ask_ssh_keys: print the public keys to install, one per line: my own if the
+# user just hits Enter, otherwise every line typed until an empty one.
+ask_ssh_keys() {
+  local reply keys='' hint='Enter keeps mine'
+  if keys=$(preset SSH_KEY); then
+    printf '%s\n' "${keys:-$DEFAULT_SSH_KEYS}"
+    return
+  fi
+  unanswered SSH_KEY
+  while read -r -p "SSH public key to install ($hint): " reply && [[ -n $reply ]]; do
+    keys+=$reply$'\n'
+    hint='another one, Enter when done'
+  done
+  printf '%s\n' "${keys:-$DEFAULT_SSH_KEYS}"
 }
 
 # ask_yn NAME PROMPT DEFAULT(y|n): print y or n.
@@ -162,34 +185,42 @@ EOF
   fi
 }
 
-# Non-root users whose authorized_keys already contains the key.
+# Non-root users whose authorized_keys already contains every one of the keys.
 key_holders() {
-  local name home
+  local name home key
   while IFS=: read -r name _ _ _ _ home _; do
     [[ $name != root && -f $home/.ssh/authorized_keys ]] || continue
-    grep -qxF "$SSH_KEY" "$home/.ssh/authorized_keys" && echo "$name"
+    while read -r key; do
+      [[ -z $key ]] || grep -qxF "$key" "$home/.ssh/authorized_keys" || continue 2
+    done <<<"$SSH_KEYS"
+    echo "$name"
   done </etc/passwd
   return 0
 }
 
 # --- preflight and questions -------------------------------------------------
 
-# Only accept standalone public keys usable by the hardening policy below.
-# Certificates also depend on their CA and principals, so cannot be checked here.
-validate_ssh_key() {
-  local key=$1 type fingerprint bits
-  read -r type _ <<<"$key"
-  case $type in
-    ssh-ed25519|sk-ssh-ed25519@openssh.com|ssh-rsa) ;;
-    *) warn "use an Ed25519, security-key Ed25519, or RSA public key (at least 3072 bits)"; return 1 ;;
-  esac
-  if ! fingerprint=$(ssh-keygen -l -f - <<<"$key" 2>/dev/null); then
-    warn "expected a valid SSH public key, such as the line in ~/.ssh/id_ed25519.pub"
-    return 1
-  fi
-  read -r bits _ <<<"$fingerprint"
-  if [[ $type == ssh-rsa && $bits -lt 3072 ]]; then
-    warn "RSA keys must be at least 3072 bits for the SSH hardening policy"
+# validate_ssh_keys KEYS: accept only the two key types the sshd configuration
+# below takes, and at least one of each, because every login needs both.
+# ssh-keygen in Debian 13 is too old for ML-DSA keys, so check the encoded key
+# here: it starts with the name of its type and has a fixed size.
+validate_ssh_keys() {
+  local type key size p384=n mldsa=n
+  while read -r type key _; do
+    [[ -n $type ]] || continue
+    case $type in
+      ecdsa-sha2-nistp384) size=136; p384=y ;;
+      ssh-mldsa44-ed25519) size=1371; mldsa=y ;;
+      *) warn "use ECDSA P-384 and ML-DSA-44 public keys, sshd accepts no other type"; return 1 ;;
+    esac
+    if [[ $(base64 -d <<<"$key" 2>/dev/null | wc -c) -ne $size ||
+      $(base64 -d <<<"$key" 2>/dev/null | tail -c +5 | head -c ${#type}) != "$type" ]]; then
+      warn "expected a valid $type public key, such as the line in its .pub file"
+      return 1
+    fi
+  done <<<"$1"
+  if [[ $p384 == n || $mldsa == n ]]; then
+    warn "every login needs two keys: give at least one ecdsa-sha2-nistp384 and one ssh-mldsa44-ed25519 key"
     return 1
   fi
 }
@@ -204,7 +235,8 @@ sshd_listens_only_on_22() {
     return 1
   fi
   while read -r directive value; do
-    case $directive in
+    # OpenSSH 10.6 prints "Port" where older versions print "port".
+    case ${directive,,} in
       port|listenaddress)
         found=y
         if [[ ${value##*:} != 22 ]]; then
@@ -251,14 +283,14 @@ gather_answers() {
   INSTALL_COMET=$(ask_yn INSTALL_COMET "Download and install Comet Backup?" n)
 
   while true; do
-    SSH_KEY=$(ask SSH_KEY "SSH public key to install" "$DEFAULT_SSH_KEY")
-    validate_ssh_key "$SSH_KEY" && break
+    SSH_KEYS=$(ask_ssh_keys)
+    validate_ssh_keys "$SSH_KEYS" && break
     rejected SSH_KEY
   done
 
   default_users=$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }' /etc/passwd | paste -sd ' ')
   while true; do
-    answer=$(ask KEY_USERS "Install the SSH key for which users? (space-separated, 'none' to skip)" "${default_users:-none}")
+    answer=$(ask KEY_USERS "Install the SSH keys for which users? (space-separated, 'none' to skip)" "${default_users:-none}")
     [[ $answer == none ]] && answer=''
     read -r -a KEY_USERS <<<"${answer//,/ }"
     for user in "${KEY_USERS[@]}"; do
@@ -271,32 +303,24 @@ gather_answers() {
     break
   done
 
-  # Hardening sshd while no non-root user holds the key would lock me out.
+  # Hardening sshd while no non-root user holds the keys would lock me out.
   mapfile -t holders < <(key_holders)
   for user in "${holders[@]}" "${KEY_USERS[@]}"; do
     [[ $user == root ]] || holder=$user
   done
   APPLY_SSHD=y
   if [[ -z $holder ]]; then
-    warn "no non-root user will have the SSH key; hardening sshd now (no root login, no passwords) would lock you out"
+    warn "no non-root user will have the SSH keys; hardening sshd now (no root login, no passwords) would lock you out"
     APPLY_SSHD=$(ask_yn APPLY_SSHD "Apply the sshd hardening anyway?" n)
   fi
 
-  # Everyone who holds or receives the key goes into the ssh-users group, so
-  # AllowGroups cannot lock me out. Without members the restriction is skipped.
+  # Everyone who holds or receives the keys goes into the ssh-users group, the
+  # only one that may log in, so AllowGroups cannot lock me out.
   SSH_GROUP_USERS=()
   for user in "${holders[@]}" "${KEY_USERS[@]}"; do
     [[ $user == root ]] && continue
     [[ " ${SSH_GROUP_USERS[*]} " == *" $user "* ]] || SSH_GROUP_USERS+=("$user")
   done
-  RESTRICT_SSH=n
-  SSH_TCP_FORWARDING=n
-  if [[ $APPLY_SSHD == y ]]; then
-    if [[ ${#SSH_GROUP_USERS[@]} -gt 0 ]]; then
-      RESTRICT_SSH=$(ask_yn RESTRICT_SSH "Restrict SSH logins to the ssh-users group? (members: ${SSH_GROUP_USERS[*]})" y)
-    fi
-    SSH_TCP_FORWARDING=$(ask_yn SSH_TCP_FORWARDING "Allow SSH TCP port forwarding (tunnels)?" n)
-  fi
 
   # Without sshd installed yet, step_packages installs it on the default port.
   INSTALL_FIREWALL=n
@@ -535,10 +559,66 @@ step_comet() {
   rm -f "/$name"
 }
 
+# The sshd configuration below needs OpenSSH 10.6. Debian 13 has 10.0, which
+# would refuse it and not start, and the newer one in backports.
+step_openssh() {
+  local sources=/etc/apt/sources.list.d/debian-setup-backports.sources
+  local suite=$VERSION_CODENAME-backports baseline=/etc/ssh/sshd_config.d/99-hardening.conf known
+  log "Installing OpenSSH from $suite"
+  # Only when no other file lists the suite: apt warns about duplicates.
+  # shellcheck disable=SC2016  # apt-get expands $(RELEASE)
+  known=$(apt-get indextargets --format '$(RELEASE)')
+  if [[ -e $sources ]] || ! grep -qx "$suite" <<<"$known"; then
+    install_file "$sources" 0644 <<EOF || true
+# Managed by debian-setup; local edits are overwritten on the next run.
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: $suite
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+    apt-get update
+  fi
+  # Up to 1.4.1 the baseline named a GSSAPI key exchange that newer packages no
+  # longer have. With it sshd would not start after the upgrade.
+  if [[ -f $baseline ]]; then
+    sed -i -e 's/,gss-curve25519-sha256-$//' -e '/^GSSAPIKexAlgorithms /d' "$baseline"
+  fi
+  # Without questions: files that were changed here (sshd_config, pam.d/sshd)
+  # are kept.
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -t "$suite" \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    openssh-server openssh-client openssh-sftp-server
+  # Updates install themselves, new OpenSSH versions from backports included.
+  # One that no longer takes a line of the configuration would not start and
+  # lock me out of the server, so apt asks here before it installs one.
+  install_file /usr/local/sbin/check-openssh-update 0755 <<'EOF' || true
+#!/bin/sh
+# Managed by debian-setup; local edits are overwritten on the next run.
+# apt passes the packages it is about to install, one file per line. Stop it if
+# the new sshd refuses the configuration of this server.
+deb=$(grep '/openssh-server_[^/]*\.deb$') || exit 0
+[ -d /run/sshd ] || exit 0 # sshd has not run here since the boot
+tmp=$(mktemp -d) || exit 0
+trap 'rm -rf "$tmp"' EXIT
+dpkg-deb -x "$deb" "$tmp" || exit 0
+"$tmp/usr/sbin/sshd" -t
+case $? in
+  0|126|127) exit 0 ;; # it takes the configuration, or could not be asked
+esac
+echo "The new OpenSSH refuses the sshd configuration of this server, so it is not installed." >&2
+exit 1
+EOF
+  install_file /etc/apt/apt.conf.d/70check-openssh-update 0644 <<'EOF' || true
+// Managed by debian-setup; local edits are overwritten on the next run.
+DPkg::Pre-Install-Pkgs { "/usr/local/sbin/check-openssh-update"; };
+EOF
+}
+
 step_ssh_keys() {
-  local user home ak
+  local user home ak key type comment
   [[ ${#KEY_USERS[@]} -gt 0 ]] || return 0
-  log "Installing the SSH key"
+  log "Installing the SSH keys"
   for user in "${KEY_USERS[@]}"; do
     home=$(getent passwd "$user" | cut -d: -f6)
     [[ -d $home ]] || die "home directory $home of $user does not exist"
@@ -547,76 +627,177 @@ step_ssh_keys() {
     touch "$ak"
     chown "$user:" "$ak"
     chmod 0600 "$ak"
-    if grep -qxF "$SSH_KEY" "$ak"; then
-      echo "$user already has the key"
-    else
-      # A missing trailing newline would glue the key onto the last line.
-      [[ -s $ak && -n $(tail -c1 "$ak") ]] && echo >>"$ak"
-      printf '%s\n' "$SSH_KEY" >>"$ak"
-      echo "added the key for $user"
-    fi
+    # A missing trailing newline would glue the key onto the last line.
+    [[ -s $ak && -n $(tail -c1 "$ak") ]] && echo >>"$ak"
+    while read -r key; do
+      [[ -n $key ]] || continue
+      read -r type _ comment <<<"$key"
+      if grep -qxF "$key" "$ak"; then
+        echo "$user already has the key ${comment:-$type}"
+      else
+        printf '%s\n' "$key" >>"$ak"
+        echo "added the key ${comment:-$type} for $user"
+      fi
+    done <<<"$SSH_KEYS"
   done
 }
 
 step_sshd() {
-  local user tcp=no
+  local user file ak kept changed=n
+  local old=/etc/ssh/sshd_config.d/99-hardening.conf new=/etc/ssh/sshd_config.d/01-hardening.conf
   log "Hardening sshd"
-  if [[ ! -f /etc/ssh/ssh_host_ed25519_key ]]; then
-    ssh-keygen -t ed25519 -f /etc/ssh/ssh_host_ed25519_key -N ""
+  if [[ ! -f /etc/ssh/ssh_host_mldsa44_ed25519_key ]]; then
+    ssh-keygen -t mldsa44-ed25519 -f /etc/ssh/ssh_host_mldsa44_ed25519_key -N ""
   fi
-  if [[ $RESTRICT_SSH == y ]]; then
-    getent group ssh-users >/dev/null || groupadd --system ssh-users
-    for user in "${SSH_GROUP_USERS[@]}"; do
-      if [[ " $(id -nG "$user") " != *" ssh-users "* ]]; then
-        usermod -aG ssh-users "$user"
-        echo "added $user to ssh-users"
-      fi
-    done
+  getent group ssh-users >/dev/null || groupadd --system ssh-users
+  for user in "${SSH_GROUP_USERS[@]}"; do
+    if [[ " $(id -nG "$user") " != *" ssh-users "* ]]; then
+      usermod -aG ssh-users "$user"
+      echo "added $user to ssh-users"
+    fi
+  done
+  install_file /usr/local/sbin/ssh-require-both 0755 <<'EOF' || true
+#!/bin/sh
+# Allow a login only if one P-384 key and one ML-DSA key were both used.
+has() { printf '%s\n' "$SSH_AUTH_INFO_0" | grep -q "^publickey $1 "; }
+has 'ecdsa-sha2-nistp384' && has 'ssh-mldsa44-ed25519'
+EOF
+  install_file /etc/pam.d/sshd-two-keys 0644 <<'EOF' || true
+# sshd uses this file because 01-hardening.conf sets PAMServiceName.
+# It is Debian's own SSH setup plus the check that both keys were used.
+@include sshd
+session required pam_exec.so quiet /usr/local/sbin/ssh-require-both
+EOF
+  # The files of an earlier run (99- up to version 1.4.1) are kept under names
+  # sshd does not read until the new one has passed the check.
+  [[ -f $new ]] && cp -p "$new" "$new.replaced"
+  if [[ -f $old ]]; then
+    mv -f "$old" "$old.replaced"
+    changed=y
   fi
-  [[ $SSH_TCP_FORWARDING == y ]] && tcp=yes
-  # sshd keeps the first value it reads, so a lower-numbered file can override
-  # this baseline.
-  if {
-    cat <<EOF
-# Managed by debian-setup; local edits are overwritten on the next run.
+  install_file "$new" 0644 <<'EOF' && changed=y
+# Written for OpenSSH 10.6 on Debian 13 (from trixie-backports). Older versions
+# reject this file and sshd will not start with it, so upgrade OpenSSH first.
+#
+# sshd keeps the first value it reads for most settings, and Debian loads this
+# directory before the rest of sshd_config. The 01- prefix makes this file win
+# over most other drop-ins, so keep it if you rename the file.
+
+
+## Cryptography
+
+# Post-quantum key exchange only: ML-KEM, plus sntrup761 as a second design.
+# Each is combined with X25519, so an attacker has to break both halves. The
+# last two names are the same algorithm; older clients only know the longer one.
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+
+# 256-bit authenticated encryption only.
+Ciphers aes256-gcm@openssh.com
+
+# AES-GCM does its own integrity checking, so these go unused. They are set so
+# that nothing weaker is advertised.
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+# Repeat the post-quantum key exchange every hour or every gigabyte.
+RekeyLimit 1G 1h
+
+# Post-quantum host key: ML-DSA-44 combined with Ed25519. Clients need OpenSSH
+# 10.6 or newer.
+HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key
+HostKeyAlgorithms ssh-mldsa44-ed25519
+
+# If a client is older than 10.6, replace the HostKeyAlgorithms line with these
+# two until you have upgraded it:
+#   HostKey /etc/ssh/ssh_host_rsa_key
+#   HostKeyAlgorithms ssh-mldsa44-ed25519,rsa-sha2-512
+
+# Every login needs two different keys, and neither is enough on its own:
+#   1. An ECDSA P-384 key made inside a YubiKey (PIV) with a PIN and touch
+#      policy, so the private key can't be copied.
+#   2. A post-quantum ML-DSA key file with a passphrase, so breaking P-384 is
+#      not enough.
+# /usr/local/sbin/ssh-require-both, called from /etc/pam.d/sshd-two-keys, makes
+# sure one of each was used. Without it, any two registered keys would get in.
+#
+# sshd can't tell where a key is stored, so only put P-384 keys that were made
+# inside a YubiKey in authorized_keys.
+PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,ssh-mldsa44-ed25519
+
+# These checks only apply to FIDO2 keys, which are refused above. They are kept
+# so that PIN and touch stay mandatory if you ever allow a FIDO2 type again.
+PubkeyAuthOptions touch-required verify-required
+
+
+## Login
+
+AllowGroups ssh-users
 PermitRootLogin no
+AuthenticationMethods publickey,publickey
+PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
-PermitEmptyPasswords no
+MaxAuthTries 3
+LoginGraceTime 30
+
+# Accept keys from this one file only.
+AuthorizedKeysFile .ssh/authorized_keys
+AuthorizedKeysCommand none
+
+# Leave PAM on. It cannot log anyone in here, but it runs the check that both
+# kinds of key were used, plus account checks and session setup. The check is in
+# its own file, /etc/pam.d/sshd-two-keys, so package upgrades never touch it.
+UsePAM yes
+PAMServiceName sshd-two-keys
+
+# At most 3 unfinished logins at a time per address (per /64 for IPv6).
+PerSourceMaxStartups 3
+PerSourceNetBlockSize 32:64
+
+
+## Sessions
+
+# No forwarding of any kind. The separate switches are a second layer, because
+# DisableForwarding has missed some of these in past versions.
+DisableForwarding yes
+AllowAgentForwarding no
+AllowTcpForwarding no
+AllowStreamLocalForwarding no
 X11Forwarding no
 PermitTunnel no
-AllowAgentForwarding no
-AllowTcpForwarding $tcp
-PubkeyAuthentication yes
-AuthenticationMethods publickey
-LoginGraceTime 30
-MaxAuthTries 3
-# VERBOSE logs the fingerprint of the key that logged in.
-LogLevel VERBOSE
-# Drop sessions whose client has stopped answering for ten minutes.
+
+# Keep this off: compression can leak session contents through packet sizes.
+Compression no
+
+# Drop a connection after about 10 minutes without a response from the client.
 ClientAliveInterval 300
 ClientAliveCountMax 2
-KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,gss-curve25519-sha256-
-Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
-MACs hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,umac-128-etm@openssh.com
-HostKeyAlgorithms sk-ssh-ed25519-cert-v01@openssh.com,ssh-ed25519-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,ssh-ed25519,rsa-sha2-512,rsa-sha2-256
-RequiredRSASize 3072
-CASignatureAlgorithms sk-ssh-ed25519@openssh.com,ssh-ed25519,rsa-sha2-512,rsa-sha2-256
-GSSAPIKexAlgorithms gss-curve25519-sha256-
-HostbasedAcceptedAlgorithms sk-ssh-ed25519-cert-v01@openssh.com,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,ssh-ed25519,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-256
-PubkeyAcceptedAlgorithms sk-ssh-ed25519-cert-v01@openssh.com,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,ssh-ed25519,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-256
+
+# Log refused keys too: the fingerprint for an unknown key of an accepted type,
+# or the algorithm for any other type.
+LogLevel VERBOSE
 EOF
-    if [[ $RESTRICT_SSH == y ]]; then
-      echo "AllowGroups ssh-users"
-    fi
-  } | install_file /etc/ssh/sshd_config.d/99-hardening.conf 0644
-  then
+  if [[ $changed == y ]]; then
     if ! sshd -t; then
-      rm -f /etc/ssh/sshd_config.d/99-hardening.conf
+      rm -f "$new"
+      for file in "$old" "$new"; do
+        [[ -f $file.replaced ]] && mv -f "$file.replaced" "$file"
+      done
       die "sshd rejected the new configuration, so it was removed again"
     fi
     systemctl try-reload-or-restart ssh
   fi
+  rm -f "$old.replaced" "$new.replaced"
+  # My old key cannot log in any more, so it goes.
+  for user in "${KEY_USERS[@]}"; do
+    ak=$(getent passwd "$user" | cut -d: -f6)/.ssh/authorized_keys
+    if grep -qxF "$OLD_SSH_KEY" "$ak"; then
+      kept=$(grep -vxF "$OLD_SSH_KEY" "$ak" || true)
+      printf '%s\n' "$kept" >"$ak"
+      echo "removed my old key from $user"
+    fi
+  done
+  echo "Every new SSH login needs OpenSSH 10.6 or newer and two keys. The host key to expect:"
+  ssh-keygen -lf /etc/ssh/ssh_host_mldsa44_ed25519_key.pub
 }
 
 # nft_ports LIST: the space-separated ports as an nft port match, a set when
@@ -725,11 +906,10 @@ EOF
   {
     cat <<'EOF'
 // Managed by debian-setup; local edits are overwritten on the next run.
+// Every source apt knows: Debian, its backports (OpenSSH comes from there) and
+// repositories from outside Debian, those added later included.
 Unattended-Upgrade::Origins-Pattern {
-        "origin=Debian,codename=${distro_codename}-updates";
-        "origin=Debian,codename=${distro_codename},label=Debian";
-        "origin=Debian,codename=${distro_codename},label=Debian-Security";
-        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+        "origin=*";
 };
 EOF
     if [[ $AUTO_REBOOT == y ]]; then
@@ -1230,6 +1410,7 @@ main() {
   fi
   step_ssh_keys
   if [[ $APPLY_SSHD == y ]]; then
+    step_openssh
     step_sshd
   else
     warn "skipped the sshd hardening"

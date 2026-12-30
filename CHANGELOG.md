@@ -8,6 +8,36 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+### Added
+- apt asks `/usr/local/sbin/check-openssh-update` before it installs a new
+  OpenSSH. A version that refuses the sshd configuration of the server is not
+  installed. Otherwise an unattended update could leave a server without sshd,
+  as 10.6 would have with the GSSAPI line of the old baseline.
+
+### Changed
+- Every SSH login needs two different keys now, an ECDSA P-384 key and an
+  ML-DSA-44 key, and OpenSSH 10.6 or newer on both sides. sshd is configured in
+  `/etc/ssh/sshd_config.d/01-hardening.conf` (post-quantum key exchange and
+  host key only, AES-256-GCM only, no forwarding), with
+  `/etc/pam.d/sshd-two-keys` and `/usr/local/sbin/ssh-require-both` checking
+  that one key of each kind was used. OpenSSH comes from trixie-backports.
+  A re-run on an existing server replaces `99-hardening.conf`, after which
+  Ed25519, RSA and FIDO2 keys no longer get in and clients see a new host key.
+- My three new keys are the default instead of my old security key, which a
+  re-run removes from the chosen users. `SSH_KEY` takes one key per line and
+  accepts only the two key types above, at least one of each.
+- unattended-upgrades installs the updates of every apt source, not only of
+  Debian's own, so nginx, Docker and others stay current too.
+
+### Fixed
+- With OpenSSH 10.6 the firewall question was skipped with "no SSH port found":
+  `sshd -T` prints `Port 22` there, not `port 22` as before.
+
+### Removed
+- The questions `RESTRICT_SSH` and `SSH_TCP_FORWARDING`: logins are always
+  restricted to the `ssh-users` group and there is no port forwarding. The
+  variables are ignored when they are still set.
+
 ## [1.4.1] - 2026-09-30
 
 ### Fixed

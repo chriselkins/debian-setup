@@ -19,8 +19,8 @@ gather() {
     gather_answers </dev/null
     # Only set when mail has a user; print its length, never the password.
     password=${MAIL_PASSWORD:-}
-    printf "%s\n" "COMET=$INSTALL_COMET" "KEY=${SSH_KEY%% *}" "USERS=${KEY_USERS[*]}" \
-      "RESTRICT=$RESTRICT_SSH" "TCP=$SSH_TCP_FORWARDING" "FW=$INSTALL_FIREWALL" \
+    printf "%s\n" "COMET=$INSTALL_COMET" "KEYS=$(cut -d" " -f1 <<<"$SSH_KEYS" | paste -sd " ")" "USERS=${KEY_USERS[*]}" \
+      "SSHD=$APPLY_SSHD" "GROUP=${SSH_GROUP_USERS[*]}" "FW=$INSTALL_FIREWALL" \
       "BOOT=$HARDEN_BOOTLINE" "REBOOT=$AUTO_REBOOT" "JMAX=$JOURNAL_MAX_USE" \
       "JRET=$JOURNAL_RETENTION" "FIM=$ENABLE_FIM" "MAIL=$ENABLE_MAIL" \
       "TO=${MAIL_TO:-}" "HOST=${MAIL_HOST:-}" "PORT=${MAIL_PORT:-}" \
@@ -33,8 +33,6 @@ base=(
   DEBIAN_SETUP_INSTALL_COMET=n
   DEBIAN_SETUP_SSH_KEY=
   "DEBIAN_SETUP_KEY_USERS=$me"
-  DEBIAN_SETUP_RESTRICT_SSH=y
-  DEBIAN_SETUP_SSH_TCP_FORWARDING=n
   DEBIAN_SETUP_INSTALL_FIREWALL=n
   DEBIAN_SETUP_HARDEN_BOOTLINE=y
   DEBIAN_SETUP_AUTO_REBOOT=n
@@ -65,10 +63,10 @@ expect_stop() {
 
 # Every answer from the environment, an empty value keeping the default.
 expect "$(gather "${base[@]}" DEBIAN_SETUP_ENABLE_MAIL=n)" "COMET=n
-KEY=sk-ssh-ed25519@openssh.com
+KEYS=ecdsa-sha2-nistp384 ecdsa-sha2-nistp384 ssh-mldsa44-ed25519
 USERS=$me
-RESTRICT=y
-TCP=n
+SSHD=y
+GROUP=$me
 FW=n
 BOOT=y
 REBOOT=n
@@ -105,6 +103,8 @@ expect_stop 'a missing answer' 'set DEBIAN_SETUP_ENABLE_MAIL' "${base[@]}"
 # A rejected answer stops instead of asking the same thing forever.
 expect_stop 'a bad journal size' 'DEBIAN_SETUP_JOURNAL_MAX_USE was not accepted' \
   "${base[@]}" DEBIAN_SETUP_ENABLE_MAIL=n DEBIAN_SETUP_JOURNAL_MAX_USE=lots
+expect_stop 'an SSH key sshd does not take' 'DEBIAN_SETUP_SSH_KEY was not accepted' \
+  "${base[@]}" DEBIAN_SETUP_ENABLE_MAIL=n 'DEBIAN_SETUP_SSH_KEY=ssh-ed25519 AAAA me'
 expect_stop 'an unknown user' 'DEBIAN_SETUP_KEY_USERS was not accepted' \
   "${base[@]}" DEBIAN_SETUP_ENABLE_MAIL=n DEBIAN_SETUP_KEY_USERS=no-such-user-here
 expect_stop 'a yes/no typo' 'DEBIAN_SETUP_ENABLE_MAIL must be y or n' \

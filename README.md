@@ -19,11 +19,9 @@ It asks a few questions up front and then runs unattended:
 
 - whether to download and install Comet Backup (the package then asks for the Comet
   username, password and server URL)
-- the SSH public key to install (Enter keeps mine; Ed25519, security-key Ed25519
-  or RSA of at least 3072 bits, as sshd is configured to accept) and which users
-  get it (defaults to the regular users on the box)
-- whether to restrict SSH logins to the `ssh-users` group, listing who will be
-  in it (default yes), and whether to allow SSH TCP port forwarding (default no)
+- the SSH public keys to install, one per line until an empty one (Enter keeps
+  mine; ECDSA P-384 and ML-DSA-44, at least one of each, because every login
+  needs both) and which users get them (defaults to the regular users on the box)
 - whether to enable the nftables firewall (default no; only offered while sshd
   listens on port 22, the only port its SSH rule permits), and if so whether
   to overwrite an `/etc/nftables.conf` that is neither the package default nor
@@ -49,15 +47,14 @@ a message naming the variable instead of asking again.
 
     DEBIAN_SETUP_NONINTERACTIVE=1 \
     DEBIAN_SETUP_INSTALL_COMET=n DEBIAN_SETUP_SSH_KEY= DEBIAN_SETUP_KEY_USERS=admin \
-    DEBIAN_SETUP_RESTRICT_SSH=y DEBIAN_SETUP_SSH_TCP_FORWARDING=n \
     DEBIAN_SETUP_INSTALL_FIREWALL=n DEBIAN_SETUP_HARDEN_BOOTLINE=y \
     DEBIAN_SETUP_AUTO_REBOOT=n DEBIAN_SETUP_JOURNAL_MAX_USE=4G \
     DEBIAN_SETUP_JOURNAL_RETENTION= DEBIAN_SETUP_ENABLE_FIM=y \
     DEBIAN_SETUP_ENABLE_MAIL=n bash setup.sh
 
-The names, in the order the questions are asked: `INSTALL_COMET`, `SSH_KEY`,
-`KEY_USERS`, `APPLY_SSHD` (only asked when no non-root user would hold the
-key), `RESTRICT_SSH`, `SSH_TCP_FORWARDING`, `INSTALL_FIREWALL`,
+The names, in the order the questions are asked: `INSTALL_COMET`, `SSH_KEY`
+(one key per line), `KEY_USERS`, `APPLY_SSHD` (only asked when no non-root
+user would hold the keys), `INSTALL_FIREWALL`,
 `FIREWALL_OVERWRITE` (only with a hand-written `/etc/nftables.conf`),
 `FIREWALL_SSH`, `FIREWALL_TCP_PORTS`, `FIREWALL_UDP_PORTS` (the three only
 with the firewall), `HARDEN_BOOTLINE`, `AUTO_REBOOT`, `JOURNAL_MAX_USE`,
@@ -67,6 +64,25 @@ with the firewall), `HARDEN_BOOTLINE`, `AUTO_REBOOT`, `JOURNAL_MAX_USE`,
 Debian 13. Yes/no answers are `y` or `n`. Keep `DEBIAN_SETUP_MAIL_PASSWORD`
 out of shell history and logs: read it from a secret store into the
 environment of the one command.
+
+## Logging in afterwards
+
+Every SSH login needs OpenSSH 10.6 or newer on both sides and two different
+keys: an ECDSA P-384 key, made inside a YubiKey, and an ML-DSA-44 key. Neither
+gets in alone, and neither do two keys of the same kind. The server shows only
+its ML-DSA host key, so a client that knows an older host key of that server
+says that it has changed; the script prints the fingerprint to compare it with.
+An entry in `~/.ssh/config` lists the keys, and a YubiKey that is not plugged
+in is passed over:
+
+    PKCS11Provider /opt/homebrew/lib/libykcs11.dylib
+    IdentityFile ~/.ssh/id_p384.pub
+    IdentityFile ~/.ssh/id_p384_2.pub
+    IdentityFile ~/.ssh/id_xinix_mldsa
+    IdentitiesOnly yes
+
+Running the script does not end SSH sessions that are open, so log in from a
+second terminal before closing the first one.
 
 ## What it does
 
@@ -87,14 +103,25 @@ environment of the one command.
    msmtp has no queue: a message is sent immediately or fails with a syslog
    entry from `msmtp`.
 4. Optionally downloads the Comet Backup client and installs it with apt.
-5. Adds the SSH key to `~/.ssh/authorized_keys` for the chosen users.
-6. Hardens sshd through `/etc/ssh/sshd_config.d/99-hardening.conf`: key-only
-   authentication, no root login, no agent forwarding, TCP forwarding only if
-   asked for, `LogLevel VERBOSE` (logs the key fingerprint used), sessions
-   whose client stops answering are dropped after ten minutes, and, when
-   confirmed, `AllowGroups ssh-users` with everyone who holds or receives the
-   key added to that system group. If no non-root user holds the key this step
-   warns and is skipped unless confirmed, so I cannot lock myself out.
+5. Adds the SSH keys to `~/.ssh/authorized_keys` for the chosen users.
+6. Hardens sshd. Installs OpenSSH 10.6 or newer from trixie-backports, which it
+   adds as an apt source if no other file has it, and creates the ML-DSA host
+   key. `/etc/ssh/sshd_config.d/01-hardening.conf` allows only post-quantum key
+   exchange, AES-256-GCM, the ML-DSA host key and logins with two keys, for the
+   members of the system group `ssh-users` (everyone who holds or receives the
+   keys is added to it): no root login, no passwords, no forwarding of any
+   kind, at most three unfinished logins per address, `LogLevel VERBOSE` (logs
+   the key fingerprints used), and sessions whose client stops answering are
+   dropped after ten minutes. `/etc/pam.d/sshd-two-keys` and
+   `/usr/local/sbin/ssh-require-both` make sure that one key of each kind was
+   used. The `99-hardening.conf` of versions up to 1.4.1 and my old key are
+   removed. If sshd refuses the new file, the old one is put back and the run
+   stops. Because updates install themselves, apt asks
+   `/usr/local/sbin/check-openssh-update` before it installs another OpenSSH: a
+   version that refuses this configuration stays out, with an error that says
+   so, instead of leaving the server without sshd. If no non-root user holds
+   the keys this step warns and is skipped unless confirmed, so I cannot lock
+   myself out.
 7. Optionally installs nftables with `/etc/nftables.conf`: input and forward
    drop by default; established and related traffic, loopback, ICMP and ICMPv6
    are accepted, as are new connections to the chosen TCP ports and packets to
@@ -109,8 +136,11 @@ environment of the one command.
    init_on_alloc=1 slab_nomerge apparmor=1 page_alloc.shuffle=1 debugfs=off`
    (plus `vsyscall=none` on x86-64) to `GRUB_CMDLINE_LINUX`, and runs
    `update-grub`. Takes effect from the next reboot.
-9. Enables unattended-upgrades and installs `/etc/apt/apt.conf.d/52unattended-upgrades-local`,
-   with error reports mailed to root when mail is set up. Configures
+9. Enables unattended-upgrades for every apt source, repositories from outside
+   Debian (nginx, Docker) included, with
+   `/etc/apt/apt.conf.d/52unattended-upgrades-local`, and with error reports
+   mailed to root when mail is set up. A package that should wait for me goes
+   into `Unattended-Upgrade::Package-Blacklist` in a file of its own. Configures
    needrestart (`/etc/needrestart/conf.d/50-debian-setup.conf`) to restart
    services that use an upgraded library without asking, so a libssl fix does
    not wait for the next reboot.
