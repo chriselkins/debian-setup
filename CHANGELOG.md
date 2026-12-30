@@ -8,6 +8,13 @@ release.sh turns the Unreleased section into the next version.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-29
+
+### Changed
+- A login has 60 seconds to finish instead of 30. Two keys can mean the PIN and
+  the touch of a YubiKey and then a passphrase, and my first login with 2.0.0
+  ran out of time.
+
 ## [2.0.0] - 2026-12-29
 
 ### Added

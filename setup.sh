@@ -12,7 +12,7 @@
 set -euo pipefail
 
 # Set by release.sh; 0.0.0 means an unreleased checkout.
-VERSION=2.0.0
+VERSION=2.0.1
 
 # My keys. sshd wants two different ones at every login (see step_sshd): a P-384
 # key, which I keep in my YubiKeys, and the ML-DSA key.
