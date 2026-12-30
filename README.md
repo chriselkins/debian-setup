@@ -116,7 +116,9 @@ second terminal before closing the first one.
    `/usr/local/sbin/ssh-require-both` make sure that one key of each kind was
    used. The `99-hardening.conf` of versions up to 1.4.1 and my old key are
    removed. If sshd refuses the new file, the old one is put back and the run
-   stops. Because updates install themselves, apt asks
+   stops. Settings that only one server needs go in a drop-in of their own with
+   the prefix `00-`: sshd keeps the first value it reads, and a re-run leaves
+   that file alone. Because updates install themselves, apt asks
    `/usr/local/sbin/check-openssh-update` before it installs another OpenSSH: a
    version that refuses this configuration stays out, with an error that says
    so, instead of leaving the server without sshd. If no non-root user holds

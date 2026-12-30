@@ -737,7 +737,7 @@ PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 MaxAuthTries 3
-LoginGraceTime 30
+LoginGraceTime 60
 
 # Accept keys from this one file only.
 AuthorizedKeysFile .ssh/authorized_keys
